@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>株主優待アプリ</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>株主優待アプリ</h1>
+            <p class="subtitle">保有銘柄と優待を管理</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="holdings">保有銘柄</button>
+            <button class="tab-btn" data-tab="benefits">優待一覧</button>
+            <button class="tab-btn" data-tab="calendar">カレンダー</button>
+        </nav>
+
+        <main>
+            <!-- 保有銘柄タブ -->
+            <section id="holdings-tab" class="tab-content active">
+                <div class="card">
+                    <h2>保有銘柄の登録</h2>
+                    <p class="form-note">証券コードを入力すると銘柄名が自動表示されます。マスタにない銘柄は銘柄名を手動入力してください。</p>
+                    <form id="holdingForm" class="form-grid" novalidate>
+                        <input type="text" id="stockCode" placeholder="証券コード（例: 7203）" class="input-field" maxlength="10" required>
+                        <input type="text" id="stockName" placeholder="銘柄名（証券コード入力で自動表示）" class="input-field">
+                        <input type="number" id="quantity" placeholder="保有株数" class="input-field" min="1">
+                        <input type="number" id="acquisitionCost" placeholder="取得価額（円）" class="input-field" min="0" step="1">
+                        <button type="submit" class="btn btn-primary">登録</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>保有銘柄一覧</h2>
+                    <div id="holdingsList" class="list-container"></div>
+                </div>
+            </section>
+
+            <!-- 優待一覧タブ -->
+            <section id="benefits-tab" class="tab-content">
+                <div class="card">
+                    <h2>優待の登録</h2>
+                    <p class="form-note">証券コードで登録すると優待が自動で紐づきます。マスタにない銘柄はここから手動登録してください。</p>
+                    <form id="benefitForm" class="form-grid">
+                        <select id="benefitHoldingId" class="input-field" required>
+                            <option value="">銘柄を選択</option>
+                        </select>
+                        <select id="benefitTypeId" class="input-field">
+                            <option value="">種類を選択</option>
+                        </select>
+                        <textarea id="benefitDescription" placeholder="優待内容" class="input-field" rows="2"></textarea>
+                        <input type="number" id="rightsMonth" placeholder="権利確定月（1-12）" class="input-field" min="1" max="12">
+                        <input type="text" id="benefitConditions" placeholder="条件（保有株数など）" class="input-field">
+                        <input type="number" id="benefitValue" placeholder="優待価値（円）利回り用" class="input-field" min="0" step="1">
+                        <input type="date" id="expiryDate" placeholder="利用期限" class="input-field">
+                        <input type="date" id="reminderDate" placeholder="リマインド日" class="input-field">
+                        <button type="submit" class="btn btn-primary">登録</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>フィルタ</h2>
+                    <div class="filter-row">
+                        <select id="filterHolding" class="input-field filter-select">
+                            <option value="">全銘柄</option>
+                        </select>
+                        <select id="filterType" class="input-field filter-select">
+                            <option value="">全種類</option>
+                        </select>
+                        <button id="applyFilter" class="btn btn-primary">適用</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>優待一覧</h2>
+                    <div id="benefitsList" class="list-container"></div>
+                </div>
+            </section>
+
+            <!-- カレンダータブ -->
+            <section id="calendar-tab" class="tab-content">
+                <div class="card">
+                    <h2>優待カレンダー</h2>
+                    <div class="calendar-controls">
+                        <button id="calendarPrev" class="btn btn-primary">前年</button>
+                        <span id="calendarYear" class="calendar-year"></span>
+                        <button id="calendarNext" class="btn btn-primary">翌年</button>
+                    </div>
+                    <div id="calendarView" class="calendar-container"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <p>株主優待アプリ - Built with Flask + JavaScript</p>
+        </footer>
+    </div>
+
+    <!-- モーダル: 銘柄編集 -->
+    <div id="holdingModal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <h2>銘柄を編集</h2>
+            <form id="holdingEditForm">
+                <input type="hidden" id="editHoldingId">
+                <input type="text" id="editStockCode" class="input-field" placeholder="証券コード">
+                <input type="text" id="editStockName" class="input-field" placeholder="銘柄名">
+                <input type="number" id="editQuantity" class="input-field" placeholder="保有株数" min="1">
+                <input type="number" id="editAcquisitionCost" class="input-field" placeholder="取得価額" min="0">
+                <button type="submit" class="btn btn-success">保存</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル: 優待編集・詳細 -->
+    <div id="benefitModal" class="modal">
+        <div class="modal-content modal-wide">
+            <span class="modal-close">&times;</span>
+            <h2>優待の詳細・編集</h2>
+            <div id="benefitModalContent"></div>
+        </div>
+    </div>
+
+    <script>
+    // 古い Service Worker キャッシュをクリア
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(regs => {
+            regs.forEach(r => r.unregister());
+        });
+        caches.keys().then(keys => {
+            keys.forEach(k => caches.delete(k));
+        });
+    }
+    </script>
+    <script src="/static/js/app.js?v=2"></script>
+</body>
+</html>
